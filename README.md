@@ -61,6 +61,8 @@ npm run build
 ## 版本历史
 
 - **1.4.0**
+    - **1.4.0-alpha.2**
+        - dsh-client-ui-settings-models @ 0.2.3-alpha.3
     - **1.4.0-alpha.1**
         - 💥恢复官方模型设置页设置
         - 💥移除[模型+]设置页面

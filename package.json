@@ -1,6 +1,6 @@
 {
   "name": "dsh-model-extension",
-  "version": "1.4.0-alpha.1",
+  "version": "1.4.0-alpha.2",
   "description": "DeepSeek Harness plugin: adds catalog quick-load (pi-ai / models.dev) and per-model compat switches to the official Models settings page",
   "type": "module",
   "engines": {

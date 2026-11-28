@@ -1,9 +1,9 @@
 /**
- * VENDORED from @deepseek-ai/dsh-client-ui-settings-models @ 0.2.2-rc.3
+ * VENDORED from @deepseek-ai/dsh-client-ui-settings-models @ 0.2.3-alpha.3
  * (host tree packages/client/ui-settings-models/src/client/schema-operations.ts) — copied
  * VERBATIM so the build is self-contained (no host checkout required).
  * Re-diff against the host source on every host upgrade (last verified
- * byte-identical @ 0.2.2-rc.3).
+ * byte-identical @ 0.2.3-alpha.3).
  */
 import type {
   SettingsSchemaService,

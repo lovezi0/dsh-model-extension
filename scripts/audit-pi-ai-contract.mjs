@@ -21,6 +21,8 @@
  *   3. the host's thinking-format list vs ours
  *   4. the level-map mapping: catalog → our `reasoningEfforts` → back through
  *      the host's own resolution rule, compared by observable behaviour
+ *      inside the levels the host's official editor offers (its protocol
+ *      rules narrow gemini to four levels-only entries)
  *
  * Checks that cannot be performed (a package missing, a structure this script
  * no longer recognizes) are reported as FAIL rather than skipped: a silently
@@ -284,6 +286,21 @@ if (catalog === undefined) {
     return level
   }
 
+  // The host's UI layer narrows a saved dict before the llm seam sees it: for
+  // `google-generative-ai` the official editor offers exactly four levels and
+  // sends each under its own name (ui-settings-models protocol-rules.ts).
+  // pi-ai 1.5.2 catalog data exposes the seam-level truth (absent `off` counts
+  // as supported; gemma-4 spells minimal as "MINIMAL"), which the seam itself
+  // converts via toGoogleThinkingLevel. Judge the round trip inside the space
+  // the official editor writes, mirroring that protocol rule.
+  const GEMINI_LEVELS = ['minimal', 'low', 'medium', 'high']
+  /** The levels the host's official editor offers for one protocol. */
+  const uiLevels = (levels, api) =>
+    api === 'google-generative-ai' ? levels.filter((l) => GEMINI_LEVELS.includes(l)) : levels
+  /** The wire value the official editor writes: gemini is levels-only. */
+  const uiWireFor = (map, level, api) =>
+    api === 'google-generative-ai' ? level : wireFor(map, level, api)
+
   let levelMismatch = 0
   let wireMismatch = 0
   const samples = []
@@ -294,8 +311,8 @@ if (catalog === undefined) {
       reasoning: efforts !== false,
       thinkingLevelMap: efforts === false ? undefined : toMap(efforts),
     }
-    const sBefore = supported(before)
-    const sAfter = supported(after)
+    const sBefore = uiLevels(supported(before), model.api)
+    const sAfter = uiLevels(supported(after), model.api)
     if (sBefore.join(',') !== sAfter.join(',')) {
       levelMismatch += 1
       if (samples.length < 5) {
@@ -304,8 +321,8 @@ if (catalog === undefined) {
       continue
     }
     for (const level of sBefore) {
-      const wb = wireFor(before.thinkingLevelMap, level, model.api)
-      const wa = wireFor(after.thinkingLevelMap, level, model.api)
+      const wb = uiWireFor(before.thinkingLevelMap, level, model.api)
+      const wa = uiWireFor(after.thinkingLevelMap, level, model.api)
       if (wb !== wa) {
         wireMismatch += 1
         if (samples.length < 5) {
