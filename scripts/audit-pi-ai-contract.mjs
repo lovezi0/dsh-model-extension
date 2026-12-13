@@ -8,9 +8,14 @@
  * against. The cost of that choice is that nothing in the toolchain notices
  * when either package changes shape — so this script is the notice.
  *
- * Run it after every host upgrade:
+ * Run it after every host upgrade, pinned to the tree being adapted so a
+ * stale install cannot answer in its place:
  *
- *     npm run audit:pi-ai
+ *     npm run audit:pi-ai -- --host <dsh checkout>
+ *
+ * Without `--host` the run follows the plugin's own runtime anchors, which on
+ * a developer machine can reach an older installed generation; it then
+ * reports that generation's drift instead of the target's.
  *
  * It re-derives, from the installed packages, the four things a version bump
  * can silently break:
@@ -38,6 +43,83 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
+/**
+ * Host tree named by `--host`, when given.
+ *
+ * The default resolution follows the plugin's own runtime path, which on a
+ * developer machine can reach an older installed generation than the one the
+ * session runs. `--host <checkout|package-dir>` pins the audit to the tree
+ * being adapted, so a stale install cannot answer in its place.
+ * @returns the absolute path, or undefined when the flag is absent.
+ */
+function hostArg() {
+  const index = process.argv.indexOf('--host')
+  if (index < 0) return undefined
+  const value = process.argv[index + 1]
+  return value !== undefined && value.length > 0 ? resolve(value) : undefined
+}
+
+const hostDir = hostArg()
+
+/**
+ * The llm-pi-ai sources a host tree can offer, most authoritative first: a
+ * checkout keeps `src/catalog.ts`, an installed tree keeps the bundle.
+ * @param host - the `--host` directory.
+ * @returns candidate file paths.
+ */
+function hostSources(host) {
+  return [
+    join(host, 'packages', 'llm', 'llm-pi-ai', 'src', 'catalog.ts'),
+    join(host, 'src', 'catalog.ts'),
+    join(host, 'lib', 'index.js'),
+  ]
+}
+
+/**
+ * The llm-pi-ai package manifest of a host tree.
+ * @param host - the `--host` directory (checkout root or package directory).
+ * @returns the parsed manifest, or undefined when neither layout has one.
+ */
+function hostManifest(host) {
+  for (const candidate of [
+    join(host, 'packages', 'llm', 'llm-pi-ai', 'package.json'),
+    join(host, 'package.json'),
+  ]) {
+    if (!existsSync(candidate)) continue
+    try {
+      return JSON.parse(readFileSync(candidate, 'utf8'))
+    } catch {
+      return undefined
+    }
+  }
+  return undefined
+}
+
+/**
+ * Whether a version satisfies a bare caret range, ignoring prerelease tags.
+ *
+ * The catalog data and the host that serves it must come from the same pi-ai
+ * generation; a version below the host's own floor means the reader followed
+ * a stale copy. Exact prerelease semantics do not matter here — only whether
+ * the data is the host's.
+ * @param version - the version read from the installed package.
+ * @param range - the host's declared requirement (for example `^1.9.0`).
+ * @returns false only when both parse and the version falls below the range.
+ */
+function satisfiesCaret(version, range) {
+  const expected = /^\^(\d+)\.(\d+)\.(\d+)/.exec(range)
+  const actual = /^(\d+)\.(\d+)\.(\d+)/.exec(version)
+  if (expected === null || actual === null) return true
+  const major = Number(expected[1])
+  const minor = Number(expected[2])
+  const patch = Number(expected[3])
+  const actualMajor = Number(actual[1])
+  const actualMinor = Number(actual[2])
+  const actualPatch = Number(actual[3])
+  if (actualMajor !== major) return false
+  if (actualMinor !== minor) return actualMinor > minor
+  return actualPatch >= patch
+}
 /** @type {{ level: 'FAIL'|'WARN'|'PASS', text: string }[]} */
 const findings = []
 const pass = text => findings.push({ level: 'PASS', text })
@@ -97,34 +179,69 @@ function sliceBalanced(source, openIndex) {
   return undefined
 }
 
-/** Extract a `const NAME = { ... };` object literal by name. */
+/**
+ * Extract a `const NAME = { ... }` object literal by name. The optional type
+ * annotation is what separates the host's source (`const X: Readonly<...> =`)
+ * from its bundle (`const X =`); both forms are audited.
+ */
 function extractBlock(source, name) {
-  const start = source.indexOf(`const ${name} = {`)
-  if (start < 0) return undefined
-  return sliceBalanced(source, source.indexOf('{', start))
+  const match = new RegExp(`const ${name}(?:\\s*:[^=]+)?\\s*=\\s*\\{`).exec(source)
+  if (match === null) return undefined
+  return sliceBalanced(source, match.index + match[0].length - 1)
 }
 
-/** Extract a `key: { ... }` sub-object out of an object literal. */
-function extractSubBlock(container, key) {
-  if (container === undefined) return undefined
-  const start = container.indexOf(`${key}: {`)
-  if (start < 0) return undefined
-  return sliceBalanced(container, container.indexOf('{', start))
-}
-
-/** Field names marked `"offer"` inside one gate block. */
+/** Field names marked `"offer"` (bundle) or `'offer'` (source) inside one gate block. */
 function offersIn(block) {
   if (block === undefined) return []
-  return [...block.matchAll(/(\w+):\s*"offer"/g)].map(m => m[1])
+  return [...block.matchAll(/([\w-]+)["']?\s*:\s*["']offer["']/g)].map(m => m[1])
 }
 
-/** The host's `SUPPORTED_THINKING_FORMATS` list. */
+/** Every protocol a compat gate can be re-derived for, in one fixed order. */
+const COMPAT_PROTOCOLS = [
+  'openai-completions',
+  'openai-responses',
+  'azure-openai-responses',
+  'openai-codex-responses',
+  'anthropic-messages',
+  'bedrock-converse-stream',
+  'mistral-conversations',
+  'google-generative-ai',
+  'google-vertex',
+]
+
+/**
+ * The offered fields of one protocol compat gate, from the bundle form that
+ * inlines each gate object or the source form that names a gate constant.
+ * @param source - the adapter bundle or `src/catalog.ts`.
+ * @param protocol - the wire protocol.
+ * @returns the offered field names; empty when the protocol has no gate.
+ */
+function gateOffers(source, protocol) {
+  const gates = extractBlock(source, 'COMPAT_GATES')
+  if (gates === undefined) return []
+  const quoted = protocol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const match = new RegExp(`['"]${quoted}['"]\\s*:\\s*`).exec(gates)
+  if (match === null) return []
+  const valueStart = match.index + match[0].length
+  if (gates[valueStart] === '{') return offersIn(sliceBalanced(gates, valueStart))
+  const named = /^([A-Za-z_$][\w$]*)/.exec(gates.slice(valueStart))
+  return named === null ? [] : offersIn(extractBlock(source, named[1]))
+}
+
+/**
+ * The host's `SUPPORTED_THINKING_FORMATS` list, from the bundle form that
+ * derives it from an inline object or the source form that names
+ * `THINKING_FORMAT_GATE`.
+ * @param source - the adapter bundle or `src/catalog.ts`.
+ * @returns the format names.
+ */
 function runtimeThinkingFormats(source) {
-  const start = source.indexOf('const SUPPORTED_THINKING_FORMATS = Object.keys({')
-  if (start < 0) return []
-  const block = sliceBalanced(source, source.indexOf('{', start))
+  const inline = source.indexOf('const SUPPORTED_THINKING_FORMATS = Object.keys({')
+  const block = inline >= 0
+    ? sliceBalanced(source, source.indexOf('{', inline))
+    : extractBlock(source, 'THINKING_FORMAT_GATE')
   if (block === undefined) return []
-  return [...block.matchAll(/"([\w-]+)":\s*true/g)].map(m => m[1])
+  return [...block.matchAll(/([\w-]+)["']?\s*:\s*true/g)].map(m => m[1])
 }
 
 /** Compare two string lists and describe the difference. */
@@ -187,49 +304,75 @@ if (catalog === undefined) {
   console.log(`   ${String(catalog.models.length)} models, pi-ai ${catalog.piAiVersion ?? '(unknown)'}`)
 }
 
+if (hostDir !== undefined) {
+  const hostPkg = hostManifest(hostDir)
+  if (hostPkg === undefined) {
+    fail(`--host ${hostDir}: no llm-pi-ai package.json found, so its pi-ai generation cannot be checked`)
+  } else {
+    const expected = hostPkg.dependencies?.['@earendil-works/pi-ai']
+    console.log(`   host llm-pi-ai ${hostPkg.version ?? '(unknown version)'}, pi-ai requirement ${typeof expected === 'string' ? expected : '(none)'}`)
+    if (catalog?.piAiVersion !== undefined && typeof expected === 'string' && !satisfiesCaret(catalog.piAiVersion, expected)) {
+      warn(`the catalog came from pi-ai ${catalog.piAiVersion}, which does not satisfy the host requirement ${expected} — the data describes another generation`)
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 console.log('\n=== 2. compat switches offered by the host vs ours ===')
-const adapterDir = adapterPackageDir()
 let adapterSource
-if (adapterDir === undefined) {
-  fail('@deepseek-ai/dsh-llm-pi-ai could not be resolved; the compat gate cannot be re-derived')
+if (hostDir !== undefined) {
+  const chosen = hostSources(hostDir).find(candidate => existsSync(candidate))
+  if (chosen === undefined) {
+    fail(`--host ${hostDir} holds no llm-pi-ai source or bundle; the compat gate cannot be re-derived`)
+  } else {
+    try {
+      adapterSource = readFileSync(chosen, 'utf8')
+      console.log(`   host source: ${chosen}`)
+    } catch (error) {
+      fail(`could not read the host source: ${error.message}`)
+    }
+  }
 } else {
-  try {
-    adapterSource = readFileSync(join(adapterDir, 'lib', 'index.js'), 'utf8')
-  } catch (error) {
-    fail(`could not read the adapter bundle: ${error.message}`)
+  const adapterDir = adapterPackageDir()
+  if (adapterDir === undefined) {
+    fail('@deepseek-ai/dsh-llm-pi-ai could not be resolved; the compat gate cannot be re-derived')
+  } else {
+    try {
+      adapterSource = readFileSync(join(adapterDir, 'lib', 'index.js'), 'utf8')
+    } catch (error) {
+      fail(`could not read the adapter bundle: ${error.message}`)
+    }
   }
 }
 
 if (adapterSource !== undefined) {
-  const gates = extractBlock(adapterSource, 'COMPAT_GATES')
-  const runtimeOffers = {
-    'openai-completions': offersIn(extractBlock(adapterSource, 'COMPLETIONS_COMPAT_GATE')),
-    'openai-responses': offersIn(extractBlock(adapterSource, 'RESPONSES_COMPAT_GATE')),
-    'azure-openai-responses': offersIn(extractBlock(adapterSource, 'RESPONSES_COMPAT_GATE')),
-    'openai-codex-responses': offersIn(extractBlock(adapterSource, 'RESPONSES_COMPAT_GATE')),
-    'anthropic-messages': offersIn(extractSubBlock(gates, '"anthropic-messages"')),
-    'bedrock-converse-stream': offersIn(extractSubBlock(gates, '"bedrock-converse-stream"')),
-  }
   const ours = metaModule.COMPAT_FIELDS
-
-  for (const [protocol, runtime] of Object.entries(runtimeOffers)) {
+  let compared = 0
+  for (const protocol of COMPAT_PROTOCOLS) {
+    const runtime = gateOffers(adapterSource, protocol)
     const mine = ours[protocol] ?? []
     if (runtime.length === 0) {
-      fail(`${protocol}: no offer set could be re-derived from the adapter bundle (structure changed?)`)
+      if (mine.length > 0) fail(`${protocol}: we offer ${mine.join(", ")} but the host defines no gate for this protocol`)
       continue
     }
+    compared += 1
     const { missing, extra } = diffSets(mine, runtime)
     if (extra.length > 0) {
       // We would write a switch the host refuses — resolution of the route fails.
-      fail(`${protocol}: we offer ${extra.join(', ')} but the host withholds them (a saved row would be REFUSED)`)
+      fail(`${protocol}: we offer ${extra.join(", ")} but the host withholds them (a saved row would be REFUSED)`)
     }
     if (missing.length > 0) {
-      warn(`${protocol}: the host offers ${missing.join(', ')} and we do not — prefills will leave them to inheritance`)
+      warn(`${protocol}: the host offers ${missing.join(", ")} and we do not — prefills will leave them to inheritance`)
     }
     if (extra.length === 0 && missing.length === 0) pass(`${protocol}: ${String(runtime.length)} switches match`)
   }
+  for (const protocol of Object.keys(ours)) {
+    if (!COMPAT_PROTOCOLS.includes(protocol)) {
+      warn(`${protocol}: our field set is not audited — add it to COMPAT_PROTOCOLS`)
+    }
+  }
+  if (compared === 0) fail('no compat gate could be re-derived from the source (structure changed?)')
 }
 
 // ---------------------------------------------------------------------------

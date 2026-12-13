@@ -4,15 +4,15 @@
  * top of the official Models page dictionaries.
  */
 
-/** Thinking levels offered by llm-pi-ai (THINKING_LEVEL_GATE @ 0.2.2-rc.3). Only `off` may carry an empty wire value. */
+/** Thinking levels offered by llm-pi-ai (THINKING_LEVEL_GATE @ 0.3.0-rc.1). Only `off` may carry an empty wire value. */
 export const THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number]
 
-/** Input modalities accepted by llm-pi-ai (MODALITY_GATE @ 0.2.2-rc.3). */
+/** Input modalities accepted by llm-pi-ai (MODALITY_GATE @ 0.3.0-rc.1). */
 export const MODALITIES = ['text', 'image'] as const
 export type Modality = (typeof MODALITIES)[number]
 
-/** Reasoning wire formats understood by llm-pi-ai (SUPPORTED_THINKING_FORMATS @ 0.2.2-rc.3). */
+/** Reasoning wire formats understood by llm-pi-ai (SUPPORTED_THINKING_FORMATS @ 0.3.0-rc.1). */
 export const THINKING_FORMATS = [
   'openai',
   'deepseek',
@@ -30,12 +30,15 @@ export type ThinkingFormat = (typeof THINKING_FORMATS)[number]
 
 /**
  * The compatibility switches llm-pi-ai *offers*, by wire protocol (the `offer`
- * set of its COMPAT_GATES @ 0.2.2-rc.3). Only these may reach a model row: the
+ * set of its COMPAT_GATES @ 0.3.0-rc.1). Only these may reach a model row: the
  * adapter refuses a switch no protocol offers rather than ignoring it, so
  * copying pi-ai's catalog `compat` across verbatim would fail resolution on
  * the withheld fields it also records (routing preferences, session affinity,
  * deferred tools, grammar tools). Re-check against the host's COMPAT_GATES on
  * every host upgrade — the same drift gate the host keeps for itself.
+ *
+ * `mistral-conversations`, `google-generative-ai`, and `google-vertex` carry
+ * pi-ai compat types of their own; the two Google protocols share one gate.
  */
 export const COMPAT_FIELDS: Readonly<Record<string, readonly string[]>> = {
   'openai-completions': [
@@ -47,6 +50,8 @@ export const COMPAT_FIELDS: Readonly<Record<string, readonly string[]>> = {
     'maxTokensField',
     'requiresToolResultName',
     'requiresAssistantAfterToolResult',
+    'requiresNonNullAssistantContent',
+    'requiresToolsWithToolHistory',
     'requiresThinkingAsText',
     'requiresReasoningContentOnAssistantMessages',
     'thinkingFormat',
@@ -57,24 +62,28 @@ export const COMPAT_FIELDS: Readonly<Record<string, readonly string[]>> = {
     'vllmPriority',
     'supportsStrictMode',
     'cacheControlFormat',
+    'promptCacheKeyMode',
     'supportsLongCacheRetention',
   ],
   'openai-responses': [
     'supportsDeveloperRole',
     'supportsMaxOutputTokens',
     'supportsStrictMode',
+    'promptCacheKeyMode',
     'supportsLongCacheRetention',
   ],
   'azure-openai-responses': [
     'supportsDeveloperRole',
     'supportsMaxOutputTokens',
     'supportsStrictMode',
+    'promptCacheKeyMode',
     'supportsLongCacheRetention',
   ],
   'openai-codex-responses': [
     'supportsDeveloperRole',
     'supportsMaxOutputTokens',
     'supportsStrictMode',
+    'promptCacheKeyMode',
     'supportsLongCacheRetention',
   ],
   'anthropic-messages': [
@@ -85,8 +94,14 @@ export const COMPAT_FIELDS: Readonly<Record<string, readonly string[]>> = {
     'forceAdaptiveThinking',
     'allowEmptySignature',
     'supportsStrictTools',
+    'supportsMessageThreads',
+    'supportsMidConvoSystemMessages',
+    'supportsMidConvoToolChanges',
   ],
   'bedrock-converse-stream': ['supportsStrictMode'],
+  'mistral-conversations': ['supportsStrictMode'],
+  'google-generative-ai': ['supportsStrictMode'],
+  'google-vertex': ['supportsStrictMode'],
 }
 
 /**
@@ -98,6 +113,16 @@ export const COMPAT_BASE_FIELDS: readonly string[] = [
   'supportsReasoningEffort',
   'thinkingFormat',
 ]
+
+/**
+ * Offered switches whose value is one of a fixed set rather than a boolean.
+ * A free-text field would let a row carry a spelling the adapter refuses, so
+ * the panel renders these as a selector over the host's own enum. Add a field
+ * here whenever a host upgrade adds an enumerated switch.
+ */
+export const COMPAT_ENUM_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  promptCacheKeyMode: ['auto', 'enabled', 'disabled'],
+}
 
 /**
  * The offered compat field names for one wire protocol.

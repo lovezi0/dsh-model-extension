@@ -1,5 +1,5 @@
 /**
- * dsh-model-extension — client entry (v1.4.0-alpha.1).
+ * dsh-model-extension — client entry (v1.4.1).
  *
  * The plugin is an extension of the official Models settings page, not a
  * replacement for it: it registers one seat inside every `llm-pi-ai` provider

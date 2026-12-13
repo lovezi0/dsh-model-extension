@@ -19,7 +19,9 @@
 
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { COMPAT_BASE_FIELDS, THINKING_FORMATS, THINKING_LEVELS, offeredCompatFields } from '../extension-meta.ts'
+import {
+  COMPAT_BASE_FIELDS, COMPAT_ENUM_FIELDS, THINKING_FORMATS, THINKING_LEVELS, offeredCompatFields,
+} from '../extension-meta.ts'
 import type { ModelDraft } from './compat.ts'
 import { formatCapacity, parseCapacity } from './compat.ts'
 import { compatFrom, reasoningEffortsFrom } from './prefill.ts'
@@ -531,6 +533,7 @@ export function ModelEntryPanel(props: ModelEntryPanelProps): ReactNode {
                   // cannot leave implicit: the save fails until the key is
                   // gone, and this field is the only place it can go.
                   const refused = !mayOffer(key)
+                  const options = COMPAT_ENUM_FIELDS[key]
                   return (
                     <label key={key} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <span className={refused ? styles['error'] : styles['extHint']}>
@@ -538,19 +541,39 @@ export function ModelEntryPanel(props: ModelEntryPanelProps): ReactNode {
                           ? `${key} —— 当前协议（${String(api)}）不接受此开关，请清空输入框以移除`
                           : key}
                       </span>
-                      <input
-                        className={styles['input']}
-                        type="text"
-                        defaultValue={typeof value === 'string' ? value : JSON.stringify(value) ?? ''}
-                        aria-label={key}
-                        disabled={disabled}
-                        onBlur={(event) => {
-                          const raw = event.target.value.trim()
-                          // An emptied field drops the switch, handing the
-                          // decision back to the installed catalog.
-                          setCompatKey(key, raw.length === 0 ? undefined : readCompatValue(value, raw))
-                        }}
-                      />
+                      {options === undefined
+                        ? (
+                            <input
+                              className={styles['input']}
+                              type="text"
+                              defaultValue={typeof value === 'string' ? value : JSON.stringify(value) ?? ''}
+                              aria-label={key}
+                              disabled={disabled}
+                              onBlur={(event) => {
+                                const raw = event.target.value.trim()
+                                // An emptied field drops the switch, handing the
+                                // decision back to the installed catalog.
+                                setCompatKey(key, raw.length === 0 ? undefined : readCompatValue(value, raw))
+                              }}
+                            />
+                          )
+                        : (
+                            // A fixed-set switch takes a selector: free text
+                            // would let the row carry a spelling the host's
+                            // schema refuses at save time.
+                            <select
+                              className={`${styles['input']} ${styles['selectInput']}`}
+                              value={typeof value === 'string' ? value : ''}
+                              aria-label={key}
+                              disabled={disabled}
+                              onChange={(event) => {
+                                setCompatKey(key, event.target.value === '' ? undefined : event.target.value)
+                              }}
+                            >
+                              <option value="">—</option>
+                              {options.map(option => <option key={option} value={option}>{option}</option>)}
+                            </select>
+                          )}
                     </label>
                   )
                 })}
