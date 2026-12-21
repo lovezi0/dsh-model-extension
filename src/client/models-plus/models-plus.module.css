@@ -113,7 +113,9 @@ select.input { max-width: 240px; cursor: pointer; }
 .deleteConfirm:not(:disabled) { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
 .deleteConfirm:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover-danger); }
 
-.fetchDialog { max-width: 520px; }
+/* Host Modal's `.dialog` caps width at 380px at equal specificity; the doubled
+   class lets the picker keep its intended width. */
+.fetchDialog.fetchDialog { width: min(520px, 100%); }
 .candidateToolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .candidateSearch { min-width: 0; flex: 1 1 240px; }
 .candidateList { display: flex; flex-direction: column; gap: 2px; max-height: 320px; margin: 0; overflow-y: auto; padding: 0; list-style: none; }

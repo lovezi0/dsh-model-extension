@@ -60,6 +60,8 @@ npm run build
 
 ## 版本历史
 
+- **1.4.2**
+    - 🐛修复 Model+ 界面宽度异常
 - **1.4.1**
     - 💪适配 deepseek harness v0.3.0-rc.1
 - **1.4.0**

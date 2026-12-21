@@ -6,7 +6,7 @@
  *   intro:  var module = { exports: {} }; var exports = module.exports;
  *   footer: return module.exports; } });
  *
- * v1.4.1: the plugin is an extension seat on the official Models page. The
+ * v1.4.2: the plugin is an extension seat on the official Models page. The
  * emitted bundle carries only the seat's own components (src/client/extension/)
  * plus the shared compat/prefill/index modules; no host UI component is ever
  * part of it.
