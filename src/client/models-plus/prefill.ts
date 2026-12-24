@@ -87,7 +87,7 @@ export function reasoningEffortsFrom(
 
   const beyondOff = Object.keys(efforts).some(level => level !== 'off')
   // Every caller writes through this function, so the protocol's accepted set
-  // is applied here rather than at each call site: Gemini takes four fixed
+  // is applied here rather than at each call site: Gemini takes five fixed
   // spellings and no Off, and the adapter would otherwise accept the profile
   // and fail the first request.
   return narrowEfforts(beyondOff ? efforts : false, api)
@@ -122,12 +122,12 @@ export function compatFrom(
   return next
 }
 /** Levels the Gemini protocol accepts, each sent under its own name. */
-const GEMINI_LEVELS: readonly string[] = ['minimal', 'low', 'medium', 'high']
+export const GEMINI_LEVELS: readonly string[] = ['minimal', 'low', 'medium', 'high', 'xhigh']
 
 /**
  * Narrow an efforts dict to what a protocol accepts.
  *
- * pi-ai's Gemini protocol sends only its four levels and fails a request whose
+ * pi-ai's Gemini protocol sends only its five levels and fails a request whose
  * entry names any other level or whose wire value differs from the level name.
  * The adapter accepts the profile either way, so the failure only lands at the
  * first request — which is exactly what this filter prevents.

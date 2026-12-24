@@ -1,5 +1,5 @@
 /**
- * dsh-model-extension — client entry (v1.4.2).
+ * dsh-model-extension — client entry (v1.4.3).
  *
  * The plugin is an extension of the official Models settings page, not a
  * replacement for it: it registers one seat inside every `llm-pi-ai` provider
@@ -32,7 +32,7 @@ export const name = 'model-extension-client'
  * schema. `configForms` is what yields the describe face (revision + writable).
  */
 export const inject = [
-  'slots', 'remote', 'remote.settings', 'remote.credentials', 'remote.llm', 'configForms', 'settingsSchema',
+  'slots', 'remote', 'remote:settings', 'remote:credentials', 'remote:llm', 'configForms', 'settingsSchema',
 ]
 
 /**

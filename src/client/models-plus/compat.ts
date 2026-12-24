@@ -5,7 +5,7 @@
  *
  * ⚠️ Fork-copy risk: these must be re-checked against the pinned host sources
  * (packages/client/ui-settings-models/src/client/{ProviderEditor,DeepSeekModelsEditor,ModelReasoningEfforts}.tsx
- * — last verified unchanged @ 0.2.2-rc.3) on every host upgrade.
+ * — last verified @ 0.4.0-alpha.1) on every host upgrade.
  */
 
 /** One model entry kept structurally open so hidden or future fields survive an edit. */
@@ -104,7 +104,7 @@ export interface ModelRowsValidationFailure {
   /** Message key owned by the Models+ dictionary. */
   key: 'modelIdRequired' | 'modelIdDuplicate' | 'modelNameInvalid' | 'modelContextInvalid'
   | 'modelMaxTokensInvalid' | 'modelCompatNotOffered'
-  | 'modelReasoningValueRequired' | 'modelReasoningNeedsLevel'
+  | 'modelReasoningValueRequired' | 'modelReasoningNeedsLevel' | 'modelReasoningLevelsOnly'
   /** For `modelCompatNotOffered`: the switch the protocol refuses. */
   field?: string
   /** For `modelCompatNotOffered`: the protocol the row resolves to. */
@@ -238,7 +238,7 @@ export function validateModelRows(value: unknown, api?: string): ModelRowsValida
 }
 
 // ---------------------------------------------------------------------------
-// reasoning-efforts validation — copied from ModelReasoningEfforts.tsx @ 0.2.2-rc.3
+// reasoning-efforts validation — copied from ModelReasoningEfforts.tsx @ 0.4.0-alpha.1
 // ---------------------------------------------------------------------------
 
 /** The declared levels of one row, as stored. */
@@ -259,15 +259,21 @@ function acceptedReasoningValue(level: string, wire: unknown): boolean {
  * Mirror the adapter's own refusals for a hand-declared `reasoningEfforts`
  * field, so a card names the row instead of failing at write time.
  *
- * A declaration is refused when a non-off level carries an empty value (or a
- * non-string that is not `off`'s `null`), and when it declares no level
- * beyond `off`. An absent or `false` field means "does not reason" and
- * passes; a `null` or `{}` field is a valueless declaration and is refused
- * the same way the adapter refuses it.
+ * A declaration is refused when a protocol that accepts only its offered
+ * levels carries an entry outside them or a wire value other than the level
+ * name, when a non-off level carries an empty value (or a non-string that is
+ * not `off`'s `null`), and when it declares no level beyond `off`. An absent
+ * or `false` field means "does not reason" and passes; a `null` or `{}` field
+ * is a valueless declaration and is refused the same way the adapter refuses it.
  * @param value - drafted `models` value, or undefined while inherited.
+ * @param only - the levels the route's protocol accepts, each sent under its
+ *   own name, or undefined when the protocol accepts any declared value.
  * @returns the first refused row, or undefined when the adapter accepts every row.
  */
-export function validateReasoningEfforts(value: unknown): ModelRowsValidationFailure | undefined {
+export function validateReasoningEfforts(
+  value: unknown,
+  only?: readonly string[],
+): ModelRowsValidationFailure | undefined {
   for (const [index, model] of modelDrafts(value).entries()) {
     const raw = model['reasoningEfforts']
     if (raw === undefined || raw === false) continue
@@ -277,6 +283,9 @@ export function validateReasoningEfforts(value: unknown): ModelRowsValidationFai
         ? Object.entries(raw)
         : undefined
     if (entries === undefined) continue
+    if (only !== undefined && entries.some(([level, wire]) => !only.includes(level) || wire !== level)) {
+      return { index, key: 'modelReasoningLevelsOnly' }
+    }
     if (entries.some(([level, wire]) => !acceptedReasoningValue(level, wire))) {
       return { index, key: 'modelReasoningValueRequired' }
     }

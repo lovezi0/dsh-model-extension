@@ -19,6 +19,7 @@
  */
 
 import { protocolOffers } from '../extension-meta.ts'
+import { GEMINI_LEVELS } from './prefill.ts'
 import type { ModelDraft } from './compat.ts'
 
 /** The tri-state `compat.supportsDeveloperRole` seed: absent (reads checked). */
@@ -40,18 +41,23 @@ export function newModelDraft(api?: string): ModelDraft {
   const compat: Record<string, unknown> = { ...DEVELOPER_ROLE_SEED }
   if (protocolOffers(api, 'supportsReasoningEffort')) compat['supportsReasoningEffort'] = true
   if (protocolOffers(api, 'thinkingFormat')) compat['thinkingFormat'] = 'openai'
+  // Gemini sends only its five fixed levels under their own names, with no
+  // Off; seeding the full table there would produce a row the protocol rejects.
+  const reasoningEfforts = api === 'google-generative-ai'
+    ? Object.fromEntries(GEMINI_LEVELS.map(level => [level, level]))
+    : {
+        off: null,
+        minimal: 'minimal',
+        low: 'low',
+        medium: 'medium',
+        high: 'high',
+        xhigh: 'xhigh',
+        max: 'max',
+      }
   return {
     id: '',
     input: ['text', 'image'],
-    reasoningEfforts: {
-      off: null,
-      minimal: 'minimal',
-      low: 'low',
-      medium: 'medium',
-      high: 'high',
-      xhigh: 'xhigh',
-      max: 'max',
-    },
+    reasoningEfforts,
     ...Object.keys(compat).length === 0 ? {} : { compat },
   }
 }

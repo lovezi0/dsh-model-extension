@@ -6,7 +6,7 @@
  *   intro:  var module = { exports: {} }; var exports = module.exports;
  *   footer: return module.exports; } });
  *
- * v1.4.2: the plugin is an extension seat on the official Models page. The
+ * v1.4.3: the plugin is an extension seat on the official Models page. The
  * emitted bundle carries only the seat's own components (src/client/extension/)
  * plus the shared compat/prefill/index modules; no host UI component is ever
  * part of it.
@@ -20,7 +20,7 @@ import { build } from 'tsdown'
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PLUGIN_ID = 'dsh-model-extension'
 
-/** Platform module-table baseline (mirrors host packages/client/web/src/platform.ts @ 0.2.2-rc.3). */
+/** Platform module-table baseline (mirrors host packages/client/web/src/platform.ts @ 0.4.0-alpha.1). */
 const PLATFORM_EXTERNALS = [
   'react',
   'react/jsx-runtime',

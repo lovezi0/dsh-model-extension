@@ -31,6 +31,8 @@ export type CommitOutcome =
   /** Committed; `revision` is the stored revision the next write must fence on. */
   | { readonly kind: 'written'; readonly revision: number }
   | { readonly kind: 'conflict' }
+  /** The gateway did not confirm whether the Host committed the change. */
+  | { readonly kind: 'unconfirmed'; readonly message: string }
   | { readonly kind: 'refused'; readonly message: string }
 
 /**
@@ -62,7 +64,7 @@ export interface ProviderWriter {
 
 /**
  * Bind the writer to the plugin's describe face, schema, and Host operations.
- * @param ctx - client root context (declares `configForms`, `remote.settings`).
+ * @param ctx - client root context (declares `configForms`, `remote:settings`).
  * @param operations - Models Host operations.
  * @param schema - bound settings-schema callbacks.
  * @returns the read/write surface handed to the extension components.
@@ -89,7 +91,9 @@ export function createProviderWriter(
         expectedRevision,
       )
       if (outcome.kind === 'written') return { kind: 'written', revision: outcome.view.revision }
-      return outcome.kind === 'conflict' ? { kind: 'conflict' } : { kind: 'refused', message: outcome.message }
+      if (outcome.kind === 'conflict') return { kind: 'conflict' }
+      if (outcome.kind === 'unconfirmed') return { kind: 'unconfirmed', message: outcome.message }
+      return { kind: 'refused', message: outcome.message }
     },
   }
 }

@@ -1,9 +1,10 @@
 # dsh-model-extension
 > 给 DeepSeek Harness 官方「模型」设置页加一层模型编辑器：目录快速装入、扩展参数与兼容开关
 
+> [!NOTE]
 > **1.4.0-alpha.1** 起，本插件不再屏蔽官方模型设置页，而是通过官方扩展位插入 Models+ 设置弹层。遵循官方“在不改官方页的前提下加 UI”的设计前提。
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![npm](https://img.shields.io/npm/v/dsh-model-extension.svg?label=npm&labelColor=000000&color=ff4b01)](https://www.npmjs.com/package/dsh-model-extension) [![DeepSeek Harness:0.3.0-rc.1](https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.1-success.svg?labelColor=4D6BFE)](https://github.com/deepseek-ai/deepseek-harness) [![Desktop: supported](https://img.shields.io/badge/Desktop-supported-success.svg?labelColor=4D6BFE)](#安装)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![npm](https://img.shields.io/npm/v/dsh-model-extension.svg?label=npm&labelColor=000000&color=ff4b01)](https://www.npmjs.com/package/dsh-model-extension) [![DeepSeek Harness:0.4.0-alpha.1](https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--alpha.1-success.svg?labelColor=4D6BFE)](https://github.com/deepseek-ai/deepseek-harness) [![Desktop: supported](https://img.shields.io/badge/Desktop-supported-success.svg?labelColor=4D6BFE)](#安装)
 
 > **作者建议（非AI编写）**
 > 安装该插件或该类型插件：clone 仓库源码 -> 执行安全检查/扫描 -> 从源码构建 -> 安装
@@ -25,7 +26,7 @@
 - **快速装入**（每行内）：从 `llm-pi-ai` 内置目录或 `models.dev` 元数据里挑一个模型，一次填好这一行的 ID、名称、上下文与输出上限、输入模态、推理挡位和兼容开关。
 - **扩展参数**：上下文窗口、最大输出 token、输入模态（文本 / 图像）、developer 角色、`reasoning_effort` 开关、思考格式、推理挡位表（7 档，线上取值可改），以及 `compat` 下的其余开关。
 
-推理挡位与兼容开关会按该路由的协议过滤：例如 Gemini 只提供四档且线上取值固定，不会配出「保存成功、首次请求失败」的配置。
+推理挡位与兼容开关会按该路由的协议过滤：例如 Gemini 只提供五档（minimal 至 xhigh）且线上取值固定，不会配出「保存成功、首次请求失败」的配置。
 
 编辑期间的改动留在本地草稿，点「保存」时一次写盘（`$DSH_HOME/settings.yaml`）。写入带 revision fence——读到的是旧版本时报告冲突，不会覆盖别处的改动。
 
@@ -60,6 +61,9 @@ npm run build
 
 ## 版本历史
 
+- **1.4.3**
+    - **1.4.3-alpha.1**
+        - 💪适配 DeepSeek Harness 0.4.0-alpha.1
 - **1.4.2**
     - 🐛修复 Model+ 界面宽度异常
 - **1.4.1**

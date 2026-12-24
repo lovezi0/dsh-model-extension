@@ -65,7 +65,9 @@ export function ModelsModal(props: ModelsModalProps): ReactNode {
       }
       setStatus(outcome.kind === 'conflict'
         ? '设置已被其他改动刷新，关闭后重新打开再试'
-        : '保存失败：' + outcome.message)
+        : outcome.kind === 'unconfirmed'
+          ? '保存结果未确认（网关未确认写入是否生效），请关闭后重新打开核对：' + outcome.message
+          : '保存失败：' + outcome.message)
     })
   }
 

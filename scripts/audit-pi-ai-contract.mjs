@@ -27,7 +27,7 @@
  *   4. the level-map mapping: catalog → our `reasoningEfforts` → back through
  *      the host's own resolution rule, compared by observable behaviour
  *      inside the levels the host's official editor offers (its protocol
- *      rules narrow gemini to four levels-only entries)
+ *      rules narrow gemini to five levels-only entries)
  *
  * Checks that cannot be performed (a package missing, a structure this script
  * no longer recognizes) are reported as FAIL rather than skipped: a silently
@@ -357,7 +357,7 @@ if (adapterSource !== undefined) {
       continue
     }
     compared += 1
-    const { missing, extra } = diffSets(mine, runtime)
+    const { missing, extra } = diffSets(runtime, mine)
     if (extra.length > 0) {
       // We would write a switch the host refuses — resolution of the route fails.
       fail(`${protocol}: we offer ${extra.join(", ")} but the host withholds them (a saved row would be REFUSED)`)
@@ -383,7 +383,7 @@ if (adapterSource !== undefined) {
   if (runtime.length === 0) {
     fail('the host thinking-format list could not be re-derived (structure changed?)')
   } else {
-    const { missing, extra } = diffSets(metaModule.THINKING_FORMATS, runtime)
+    const { missing, extra } = diffSets(runtime, metaModule.THINKING_FORMATS)
     if (extra.length > 0) fail(`we offer ${extra.join(', ')} but the host does not accept them`)
     if (missing.length > 0) warn(`the host accepts ${missing.join(', ')} and we do not offer them`)
     if (extra.length === 0 && missing.length === 0) pass(`${String(runtime.length)} formats match`)
@@ -430,13 +430,13 @@ if (catalog === undefined) {
   }
 
   // The host's UI layer narrows a saved dict before the llm seam sees it: for
-  // `google-generative-ai` the official editor offers exactly four levels and
+  // `google-generative-ai` the official editor offers exactly five levels and
   // sends each under its own name (ui-settings-models protocol-rules.ts).
   // pi-ai 1.5.2 catalog data exposes the seam-level truth (absent `off` counts
   // as supported; gemma-4 spells minimal as "MINIMAL"), which the seam itself
   // converts via toGoogleThinkingLevel. Judge the round trip inside the space
   // the official editor writes, mirroring that protocol rule.
-  const GEMINI_LEVELS = ['minimal', 'low', 'medium', 'high']
+  const GEMINI_LEVELS = ['minimal', 'low', 'medium', 'high', 'xhigh']
   /** The levels the host's official editor offers for one protocol. */
   const uiLevels = (levels, api) =>
     api === 'google-generative-ai' ? levels.filter((l) => GEMINI_LEVELS.includes(l)) : levels

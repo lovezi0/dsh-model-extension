@@ -24,7 +24,7 @@ import {
 } from '../extension-meta.ts'
 import type { ModelDraft } from './compat.ts'
 import { formatCapacity, parseCapacity } from './compat.ts'
-import { compatFrom, reasoningEffortsFrom } from './prefill.ts'
+import { GEMINI_LEVELS, compatFrom, reasoningEffortsFrom } from './prefill.ts'
 import { QuickLoad } from './QuickLoad.tsx'
 import type { PrefillEntry } from './models-index.ts'
 import styles from './models-plus.module.css'
@@ -343,13 +343,21 @@ export function ModelEntryPanel(props: ModelEntryPanelProps): ReactNode {
   }
 
   // --- validation (mirrors the host checks) --------------------------------
-  // Gemini accepts four fixed spellings and no Off; the adapter would take the
-  // profile and fail the first request, so the table itself is narrowed.
+  // Gemini accepts five fixed spellings (minimal..xhigh) and no Off; the
+  // adapter would take the profile and fail the first request, so the table
+  // itself is narrowed.
   const levelsOnly = api === 'google-generative-ai'
   const offeredLevels = levelsOnly
-    ? THINKING_LEVELS.filter(level => level === 'minimal' || level === 'low' || level === 'medium' || level === 'high')
+    ? THINKING_LEVELS.filter(level => GEMINI_LEVELS.includes(level))
     : THINKING_LEVELS
   const declaredLevels = efforts === undefined ? [] : THINKING_LEVELS.filter(level => level in efforts)
+  // A declared level the protocol rejects stays in the table so it can be
+  // unchecked; hiding it would leave state the user cannot remove.
+  const rowLevels = levelsOnly
+    ? THINKING_LEVELS.filter(level => offeredLevels.includes(level) || declaredLevels.includes(level))
+    : THINKING_LEVELS
+  const outsideLevels = levelsOnly && declaredLevels.some(level => !offeredLevels.includes(level)
+    || (level !== 'off' && efforts?.[level] !== level))
   const hasEmptyWire = declaredLevels.some(level =>
     level !== 'off' && String(efforts?.[level] ?? '').trim().length === 0)
   const onlyOffDeclared = efforts !== undefined
@@ -477,7 +485,7 @@ export function ModelEntryPanel(props: ModelEntryPanelProps): ReactNode {
             <div className={styles['extTHead']}>
               <div>声明</div><div>挡位</div><div>线上取值</div>
             </div>
-            {offeredLevels.map((level) => {
+            {rowLevels.map((level) => {
               const declared = efforts !== undefined && level in efforts
               const isOff = level === 'off'
               const wire = declared ? String(efforts?.[level] ?? '') : ''
@@ -513,6 +521,13 @@ export function ModelEntryPanel(props: ModelEntryPanelProps): ReactNode {
               )
             })}
           </div>
+          {outsideLevels
+            ? (
+                <p className={styles['error']} style={{ marginTop: 6 }}>
+                  {'Gemini 仅接受 minimal/low/medium/high/xhigh 五档且线上取值即档位名，请取消上面不适用的挡位。'}
+                </p>
+              )
+            : null}
           {hasEmptyWire || onlyOffDeclared
             ? (
                 <p className={styles['error']} style={{ marginTop: 6 }}>
