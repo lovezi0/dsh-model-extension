@@ -5,7 +5,7 @@
  *
  * ⚠️ Fork-copy risk: these must be re-checked against the pinned host sources
  * (packages/client/ui-settings-models/src/client/{ProviderEditor,DeepSeekModelsEditor,ModelReasoningEfforts}.tsx
- * — last verified @ 0.4.0-alpha.1) on every host upgrade.
+ * — last verified @ 0.4.0-rc.1) on every host upgrade.
  */
 
 /** One model entry kept structurally open so hidden or future fields survive an edit. */
@@ -238,7 +238,7 @@ export function validateModelRows(value: unknown, api?: string): ModelRowsValida
 }
 
 // ---------------------------------------------------------------------------
-// reasoning-efforts validation — copied from ModelReasoningEfforts.tsx @ 0.4.0-alpha.1
+// reasoning-efforts validation — copied from ModelReasoningEfforts.tsx @ 0.4.0-rc.1
 // ---------------------------------------------------------------------------
 
 /** The declared levels of one row, as stored. */

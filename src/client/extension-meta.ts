@@ -4,15 +4,15 @@
  * top of the official Models page dictionaries.
  */
 
-/** Thinking levels offered by llm-pi-ai (THINKING_LEVEL_GATE @ 0.4.0-alpha.1). Only `off` may carry an empty wire value. */
+/** Thinking levels offered by llm-pi-ai (THINKING_LEVEL_GATE @ 0.4.0-rc.1). Only `off` may carry an empty wire value. */
 export const THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number]
 
-/** Input modalities accepted by llm-pi-ai (MODALITY_GATE @ 0.4.0-alpha.1). */
+/** Input modalities accepted by llm-pi-ai (MODALITY_GATE @ 0.4.0-rc.1). */
 export const MODALITIES = ['text', 'image'] as const
 export type Modality = (typeof MODALITIES)[number]
 
-/** Reasoning wire formats understood by llm-pi-ai (SUPPORTED_THINKING_FORMATS @ 0.4.0-alpha.1). */
+/** Reasoning wire formats understood by llm-pi-ai (SUPPORTED_THINKING_FORMATS @ 0.4.0-rc.1). */
 export const THINKING_FORMATS = [
   'openai',
   'deepseek',
@@ -30,7 +30,7 @@ export type ThinkingFormat = (typeof THINKING_FORMATS)[number]
 
 /**
  * The compatibility switches llm-pi-ai *offers*, by wire protocol (the `offer`
- * set of its COMPAT_GATES @ 0.4.0-alpha.1). Only these may reach a model row: the
+ * set of its COMPAT_GATES @ 0.4.0-rc.1). Only these may reach a model row: the
  * adapter refuses a switch no protocol offers rather than ignoring it, so
  * copying pi-ai's catalog `compat` across verbatim would fail resolution on
  * the withheld fields it also records (routing preferences, session affinity,

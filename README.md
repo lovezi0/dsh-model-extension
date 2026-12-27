@@ -4,7 +4,7 @@
 > [!NOTE]
 > **1.4.0-alpha.1** 起，本插件不再屏蔽官方模型设置页，而是通过官方扩展位插入 Models+ 设置弹层。遵循官方“在不改官方页的前提下加 UI”的设计前提。
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![npm](https://img.shields.io/npm/v/dsh-model-extension.svg?label=npm&labelColor=000000&color=ff4b01)](https://www.npmjs.com/package/dsh-model-extension) [![DeepSeek Harness:0.4.0-alpha.1](https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--alpha.1-success.svg?labelColor=4D6BFE)](https://github.com/deepseek-ai/deepseek-harness) [![Desktop: supported](https://img.shields.io/badge/Desktop-supported-success.svg?labelColor=4D6BFE)](#安装)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![npm](https://img.shields.io/npm/v/dsh-model-extension.svg?label=npm&labelColor=000000&color=ff4b01)](https://www.npmjs.com/package/dsh-model-extension) [![DeepSeek Harness:0.4.0-rc.1](https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.1-success.svg?labelColor=4D6BFE)](https://github.com/deepseek-ai/deepseek-harness) [![Desktop: supported](https://img.shields.io/badge/Desktop-supported-success.svg?labelColor=4D6BFE)](#安装)
 
 > **作者建议（非AI编写）**
 > 安装该插件或该类型插件：clone 仓库源码 -> 执行安全检查/扫描 -> 从源码构建 -> 安装
@@ -62,6 +62,7 @@ npm run build
 ## 版本历史
 
 - **1.4.3**
+    - 📦npm publish v1.4.3（确认兼容 DeepSeek Harness 0.4.0-rc.1）
     - **1.4.3-alpha.1**
         - 💪适配 DeepSeek Harness 0.4.0-alpha.1
 - **1.4.2**
